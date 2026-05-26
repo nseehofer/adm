@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Parcial - Gestión de Proyectos de Software</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --background: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --card-bg: #ffffff;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --error: #dc2626;
+            --error-bg: #fef2f2;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #0f172a);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .instructions {
+            background-color: #eff6ff;
+            border-left: 4px solid var(--primary-light);
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #1e40af;
+        }
+
+        .quiz-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .quiz-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .question-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .options-list {
+            list-style: none;
+        }
+
+        .option-item {
+            display: block;
+            position: relative;
+            padding: 12px 12px 12px 40px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option-item:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .option-item input[type="radio"] {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* Result Styles */
+        .result-container {
+            display: none;
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-score {
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 15px 0;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .badge-approved {
+            background-color: var(--success-bg);
+            color: var(--success);
+        }
+
+        .badge-failed {
+            background-color: var(--error-bg);
+            color: var(--error);
+        }
+
+        /* Evaluation colors on items */
+        .option-item.correct-answer {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success) !important;
+            color: #14532d;
+            font-weight: 500;
+        }
+
+        .option-item.incorrect-choice {
+            background-color: var(--error-bg) !important;
+            border-color: var(--error) !important;
+            color: #7f1d1d;
+        }
+
+        .feedback-text {
+            margin-top: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            display: none;
+        }
+        .feedback-text.correct { color: var(--success); display: block; }
+        .feedback-text.incorrect { color: var(--error); display: block; }
+
+        .actions {
+            text-align: center;
+            margin-top: 30px;
+            margin-bottom: 50px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background-color: var(--text-muted);
+            margin-left: 10px;
+        }
+        .btn-secondary:hover {
+            background-color: #334155;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador de Evaluación Múltiple Opción</h1>
+        <p>Modelos de Ciclo de Vida, EDT, Líneas Base, Gestión de Configuración, Métricas y Framework Scrum</p>
+    </header>
+
+    <div class="instructions">
+        <strong>Instrucciones del simulador:</strong> Responde las 27 preguntas basadas en los temas clave extraídos del parcial de Gestión de Proyectos, incluyendo las nuevas preguntas del modelo de examen. Al finalizar, haz clic en "Enviar Examen" para obtener tu calificación automática y la retroalimentación correspondiente. ¡Éxitos!
+    </div>
+
+    <div id="resultCard" class="result-container">
+        <h2>Resultado del Simulador</h2>
+        <div id="resultScore" class="result-score">0 / 27</div>
+        <div id="resultBadge" class="result-badge">Aprobado</div>
+        <p id="resultFeedback" style="color: var(--text-muted); font-size: 15px;"></p>
+    </div>
+
+    <form id="quizForm" onsubmit="evaluateQuiz(event)">
+        
+        <div class="quiz-card" id="card_q1">
+            <div class="question-title">1. Los procesos y actividades para la gestión de proyectos minimizan la probabilidad de fracaso garantizando el éxito del proyecto.</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q1" value="a"> Verdadero</label>
+                <label class="option-item"><input type="radio" name="q1" value="b"> Falso</label>
+            </div>
+            <div class="feedback-text" id="feedback_q1"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q2">
+            <div class="question-title">2. Para la gestión de proyectos un proceso debe tener una salida explícita bien definida, pero puede carecer de entradas.</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q2" value="a"> Verdadero</label>
+                <label class="option-item"><input type="radio" name="q2" value="b"> Falso</label>
+            </div>
+            <div class="feedback-text" id="feedback_q2"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q3">
+            <div class="question-title">3. Un marco de proceso define las actividades esenciales con un propósito específico que se puede utilizar dentro del ciclo de vida del proyecto, pero no define ni obliga a utilizar herramientas.</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q3" value="a"> Verdadero</label>
+                <label class="option-item"><input type="radio" name="q3" value="b"> Falso</label>
+            </div>
+            <div class="feedback-text" id="feedback_q3"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q4">
+            <div class="question-title">4. Son características de un Modelo de Proceso:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q4" value="a"> Proporciona la estructura desde la que se puede establecer un detallado plan para el desarrollo del software.</label>
+                <label class="option-item"><input type="radio" name="q4" value="b"> Un pequeño número de actividades estructurales se puede aplicar a todos los proyectos de software.</label>
+                <label class="option-item"><input type="radio" name="q4" value="c"> Diferentes conjuntos de tareas permiten a las actividades estructurales adaptarse a las características del proyecto y a los requisitos del equipo.</label>
+                <label class="option-item"><input type="radio" name="q4" value="d"> Todas las anteriores.</label>
+                <label class="option-item"><input type="radio" name="q4" value="e"> Ninguna de las anteriores es correcta.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q4"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q5">
+            <div class="question-title">5. ¿Cuál es el objetivo principal de la ingeniería de software?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q5" value="a"> Producir software sin importar los costos o los plazos.</label>
+                <label class="option-item"><input type="radio" name="q5" value="b"> Diseñar y construir software de alta calidad, dentro de plazos y costos establecidos.</label>
+                <label class="option-item"><input type="radio" name="q5" value="c"> Optimizar únicamente los procesos de codificación.</label>
+                <label class="option-item"><input type="radio" name="q5" value="d"> Eliminar la necesidad de pruebas y documentación.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q5"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q6">
+            <div class="question-title">6. ¿Qué caracteriza al "Proceso" como uno de los pilares en la gestión de proyectos?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q6" value="a"> Es un conjunto estructurado de actividades y tareas que conducen a la producción de software de calidad.</label>
+                <label class="option-item"><input type="radio" name="q6" value="b"> Es la asignación exclusiva de tareas al personal del equipo.</label>
+                <label class="option-item"><input type="radio" name="q6" value="c"> Es un sistema automatizado que elimina errores de programación.</label>
+                <label class="option-item"><input type="radio" name="q6" value="d"> Es una técnica de estimación de costos para proyectos.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q6"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q7">
+            <div class="question-title">7. ¿Cuál de las siguientes afirmaciones describe mejor cómo las 4 P (Proceso, Producto, Personal y Proyecto) interactúan en la gestión de proyectos?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q7" value="a"> Cada una funciona de manera aislada, sin influencias mutuas.</label>
+                <label class="option-item"><input type="radio" name="q7" value="b"> Son componentes interdependientes que trabajan en conjunto para lograr los objetivos del proyecto.</label>
+                <label class="option-item"><input type="radio" name="q7" value="c"> Solo el proceso y el producto son relevantes para cumplir los plazos.</label>
+                <label class="option-item"><input type="radio" name="q7" value="d"> El personal es el único pilar crítico para el éxito del proyecto.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q7"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q8">
+            <div class="question-title">8. Scrum está compuesto por:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q8" value="a"> 3 Roles, 4 Artefactos y 3 Ceremonias.</label>
+                <label class="option-item"><input type="radio" name="q8" value="b"> 4 Roles, 3 Artefactos y 4 Ceremonias.</label>
+                <label class="option-item"><input type="radio" name="q8" value="c"> 3 Roles, 4 Artefactos y 4 Ceremonias.</label>
+                <label class="option-item"><input type="radio" name="q8" value="d"> 3 Roles, 5 Artefactos y 3 Ceremonias.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q8"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q9">
+            <div class="question-title">9. En Scrum, el Product Owner es responsable de:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q9" value="a"> Gestionar el equipo de desarrollo.</label>
+                <label class="option-item"><input type="radio" name="q9" value="b"> Planificar y realizar las Daily Scrums.</label>
+                <label class="option-item"><input type="radio" name="q9" value="c"> Priorizar el Product Backlog y asegurar el valor del trabajo realizado.</label>
+                <label class="option-item"><input type="radio" name="q9" value="d"> Realizar las pruebas de calidad.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q9"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q10">
+            <div class="question-title">10. ¿Qué se revisa durante la reunión de Sprint Review?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q10" value="a"> Los resultados del trabajo del Sprint y el incremento de producto.</label>
+                <label class="option-item"><input type="radio" name="q10" value="b"> El desempeño individual de cada miembro del equipo.</label>
+                <label class="option-item"><input type="radio" name="q10" value="c"> La carga de trabajo para el siguiente Sprint.</label>
+                <label class="option-item"><input type="radio" name="q10" value="d"> Las estrategias de planificación a largo plazo.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q10"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q11">
+            <div class="question-title">11. ¿Qué es un Burndown Chart?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q11" value="a"> Un gráfico que muestra el trabajo completado en el sprint.</label>
+                <label class="option-item"><input type="radio" name="q11" value="b"> Un tablero exclusivo del Scrum Master para registrar impedimentos.</label>
+                <label class="option-item"><input type="radio" name="q11" value="c"> Un gráfico que muestra el trabajo pendiente del sprint a lo largo del tiempo.</label>
+                <label class="option-item"><input type="radio" name="q11" value="d"> Un reporte de velocidad del equipo para futuros sprints.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q11"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q12">
+            <div class="question-title">12. La definición más precisa de Camino Crítico es:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q12" value="a"> La sumatoria de las actividades que tienen holgura igual a 1 (uno).</label>
+                <label class="option-item"><input type="radio" name="q12" value="b"> Las actividades que tienen riesgo muy alto.</label>
+                <label class="option-item"><input type="radio" name="q12" value="c"> Las actividades que, de demorarse, se posterga la fecha de fin de proyecto.</label>
+                <label class="option-item"><input type="radio" name="q12" value="d"> Conjunto de actividades que definen la duración del proyecto.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q12"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q13">
+            <div class="question-title">13. En la planificación de proyectos, ¿qué herramienta se usa comúnmente para dividir las actividades en tareas más pequeñas?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q13" value="a"> WBS / EDT</label>
+                <label class="option-item"><input type="radio" name="q13" value="b"> Diagrama de Red</label>
+                <label class="option-item"><input type="radio" name="q13" value="c"> Análisis de Riesgos</label>
+                <label class="option-item"><input type="radio" name="q13" value="d"> Gráfico de Gantt</label>
+            </div>
+            <div class="feedback-text" id="feedback_q13"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q14">
+            <div class="question-title">14. ¿Qué caracteriza al modelo en cascada en comparación con otros modelos de ciclos de vida?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q14" value="a"> Las fases se completan secuencialmente, sin retrocesos entre ellas.</label>
+                <label class="option-item"><input type="radio" name="q14" value="b"> Todas las fases se ejecutan en paralelo para ahorrar tiempo.</label>
+                <label class="option-item"><input type="radio" name="q14" value="c"> Solo aplica a proyectos con metodologías ágiles.</label>
+                <label class="option-item"><input type="radio" name="q14" value="d"> No requiere documentación durante el desarrollo.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q14"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q15">
+            <div class="question-title">15. Marque la opción correcta sobre los MCV (Modelos de Ciclo de Vida):</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q15" value="a"> El ciclo de vida en Cascada es divisible mientras que el Incremental y el Evolutivo no lo son</label>
+                <label class="option-item"><input type="radio" name="q15" value="b"> El ciclo de vida en Evolutivo, al igual que el Incremental, es divisible y con alcance bien definido</label>
+                <label class="option-item"><input type="radio" name="q15" value="c"> Todos los ciclos de vida con alcance bien definidos son divisibles.</label>
+                <label class="option-item"><input type="radio" name="q15" value="d"> Los ciclos de vida que evolucionan a incrementos o de manera modular son fácilmente divisibles.</label>
+                <label class="option-item"><input type="radio" name="q15" value="e"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q15" value="f"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q15"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q16">
+            <div class="question-title">16. En un proyecto Software la relación gente trabajo:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q16" value="a"> Es una relación lineal</label>
+                <label class="option-item"><input type="radio" name="q16" value="b"> Es una relación dependiente</label>
+                <label class="option-item"><input type="radio" name="q16" value="c"> Es una relación independiente</label>
+                <label class="option-item"><input type="radio" name="q16" value="d"> Es una relación no lineal</label>
+                <label class="option-item"><input type="radio" name="q16" value="e"> Es una relación con distribución triangular</label>
+                <label class="option-item"><input type="radio" name="q16" value="f"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q16" value="g"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q16"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q17">
+            <div class="question-title">17. Marque la opción <strong>incorrecta</strong> sobre EDT (WBS):</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q17" value="a"> Consiste en dividir en componentes menores para facilitar la planificación y control.</label>
+                <label class="option-item"><input type="radio" name="q17" value="b"> Organigrama jerárquico del proyecto donde se subdivide el mismo en menores componentes.</label>
+                <label class="option-item"><input type="radio" name="q17" value="c"> El nivel más alto de cada división se llama paquete de trabajo</label>
+                <label class="option-item"><input type="radio" name="q17" value="d"> No define secuencia.</label>
+                <label class="option-item"><input type="radio" name="q17" value="e"> El nivel más bajo se denomina paquete de trabajo, generalmente se agrupan bajo "Paquetes de control".</label>
+            </div>
+            <div class="feedback-text" id="feedback_q17"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q18">
+            <div class="question-title">18. Los tipos de dependencias entre tareas pueden ser:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q18" value="a"> Mandatorias, discrecionales, transitorias e permanentes.</label>
+                <label class="option-item"><input type="radio" name="q18" value="b"> Directas, indirectas, externas e internas.</label>
+                <label class="option-item"><input type="radio" name="q18" value="c"> Heredadas, implícitas, externas e transitorias.</label>
+                <label class="option-item"><input type="radio" name="q18" value="d"> Opcionales, discrecionales, externas e internas.</label>
+                <label class="option-item"><input type="radio" name="q18" value="e"> Mandatorias, discrecionales, externas e internas.</label>
+                <label class="option-item"><input type="radio" name="q18" value="f"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q18" value="g"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q18"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q19">
+            <div class="question-title">19. ¿Cómo se puede modificar un elemento de configuración de una línea base establecida?</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q19" value="a"> Mediante la autorización del manager del proyecto.</label>
+                <label class="option-item"><input type="radio" name="q19" value="b"> Mediante una sesión grupal de todo el equipo para analizar los riesgos e impactos.</label>
+                <label class="option-item"><input type="radio" name="q19" value="c"> Mediante un proceso casi informal, siempre y cuando se comunique adecuadamente.</label>
+                <label class="option-item"><input type="radio" name="q19" value="d"> Mediante un proceso formal.</label>
+                <label class="option-item"><input type="radio" name="q19" value="e"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q19" value="f"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q19"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q20">
+            <div class="question-title">20. El objetivo de una línea base es la de:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q20" value="a"> Impedir los cambios que generen un impacto desmesurado dentro del proyecto.</label>
+                <label class="option-item"><input type="radio" name="q20" value="b"> Controlar los cambios sin impedir aquellos que están debidamente justificados.</label>
+                <label class="option-item"><input type="radio" name="q20" value="c"> Controlar los cambios a efectos de mantener el alcance dentro de lo acordado en el plan de gestión.</label>
+                <label class="option-item"><input type="radio" name="q20" value="d"> Gestionar los elementos de configuración producidos durante la vida del proyecto.</label>
+                <label class="option-item"><input type="radio" name="q20" value="e"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q20" value="f"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q20"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q21">
+            <div class="question-title">21. Las actividades de la gestión de configuración son:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q21" value="a"> Identificación, Control de cambios y versiones, Implementación y supervisión, generación de informes de estado.</label>
+                <label class="option-item"><input type="radio" name="q21" value="b"> Revisión, Control de cambios y versiones, gestión de elementos de configuración, generación de informes de estado.</label>
+                <label class="option-item"><input type="radio" name="q21" value="c"> Identificación, Control de cambios y versiones, análisis y evaluación de impactos, generación de informes de estado.</label>
+                <label class="option-item"><input type="radio" name="q21" value="d"> Identificación, gestión de elementos de configuración, auditoria de la configuración, comunicación efectiva.</label>
+                <label class="option-item"><input type="radio" name="q21" value="e"> Identificación, Control de cambios y versiones, auditoria de la configuración, generación de informes de estado.</label>
+                <label class="option-item"><input type="radio" name="q21" value="f"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q21" value="g"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q21"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q22">
+            <div class="question-title">22. Las razones por la que medimos y posteriormente utilizamos métricas son:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q22" value="a"> Caracterizar, Evaluar, Predecir y Mejorar.</label>
+                <label class="option-item"><input type="radio" name="q22" value="b"> Estimar, Recopilar, Evaluar y Mejorar.</label>
+                <label class="option-item"><input type="radio" name="q22" value="c"> Predecir, Evaluar, Supervisar y Mejorar.</label>
+                <label class="option-item"><input type="radio" name="q22" value="d"> Identificar, Analizar, Medir y Mejorar.</label>
+                <label class="option-item"><input type="radio" name="q22" value="e"> Cuantificar, Analizar, Evaluar y Mejorar.</label>
+                <label class="option-item"><input type="radio" name="q22" value="f"> Ninguna de las anteriores es correcta.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q22"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q23">
+            <div class="question-title">23. Una Métrica es:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q23" value="a"> Acción o acto de medir</label>
+                <label class="option-item"><input type="radio" name="q23" value="b"> Proceso mediante el cual se asignan número o símbolos a los atributos de las entidades del mundo real...</label>
+                <label class="option-item"><input type="radio" name="q23" value="c"> Proporciona un indicio cuantitativo de la extensión, cantidad, dimensión, capacidad o tamaño de algún atributo de un producto o proceso</label>
+                <label class="option-item"><input type="radio" name="q23" value="d"> Medida cuantitativa del grado en el que un sistema, componente o proceso posee un atributo determinado.</label>
+                <label class="option-item"><input type="radio" name="q23" value="e"> Permite a los gerentes de proyectos aplicar ajustes para hacer las cosas mejor.</label>
+                <label class="option-item"><input type="radio" name="q23" value="f"> Conjunto de métricas que proporcionan comprensión acerca del proceso, proyecto o producto software.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q23"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q24">
+            <div class="question-title">24. Las diferencias entre medición, medida, métrica e indicador son las siguientes:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q24" value="a"> Medición es el acto de determinar una medida, la cual mediante la aplicación de algún cálculo se transforma en una métrica que proporciona una indicación cuantitativa de algún atributo y un conjunto de métricas nos da un indicador.</label>
+                <label class="option-item"><input type="radio" name="q24" value="b"> Medición es el acto de medir del cual se obtiene una métrica, la cual mediante la aplicación de algún cálculo se transforma en una medida y un conjunto de medidas nos da un indicador.</label>
+                <label class="option-item"><input type="radio" name="q24" value="c"> Medición es el acto de determinar una métrica, la cual mediante la aplicación de algún cálculo se transforma en una medida que proporciona una indicación cuantitativa de algún atributo y un conjunto de métricas y medidas nos da un indicador.</label>
+                <label class="option-item"><input type="radio" name="q24" value="d"> Medición es el acto de determinar una medida, la cual mediante el análisis y la estimación se transforma en una métrica que proporciona una indicación cualitativa de algún atributo y un conjunto de métricas nos da un indicador.</label>
+                <label class="option-item"><input type="radio" name="q24" value="e"> Medición es el acto de determinar una medida, que puede ser directa o indirecta, la cual mediante la aplicación de algún proceso de mejora se transforma en una métrica que proporciona una indicación cualitativa de algún atributo y un conjunto de métricas nos da un indicador.</label>
+                <label class="option-item"><input type="radio" name="q24" value="f"> Ninguna de las anteriores es correcta.</label>
+            </div>
+            <div class="feedback-text" id="feedback_q24"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q25">
+            <div class="question-title">25. La planificación puede llevarse a cabo con:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q25" value="a"> Fecha estimada o fecha resultante</label>
+                <label class="option-item"><input type="radio" name="q25" value="b"> Fecha prefijada o fecha predecible</label>
+                <label class="option-item"><input type="radio" name="q25" value="c"> Fecha resultante o fecha estipulada</label>
+                <label class="option-item"><input type="radio" name="q25" value="d"> Fecha Análoga o fecha heurística</label>
+                <label class="option-item"><input type="radio" name="q25" value="e"> Fecha resultante o fecha estimada por juicio experto</label>
+                <label class="option-item"><input type="radio" name="q25" value="f"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q25" value="g"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q25"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q26">
+            <div class="question-title">26. Seleccione la opción que más se acerque a la definición de "Reunión de Planificación" (Planning Meeting):</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q26" value="a"> Se realiza al inicio del proyecto y se estiman todos los PBI (Historia de Usuario) para luego distribuirlos en los sprints</label>
+                <label class="option-item"><input type="radio" name="q26" value="b"> Se realiza al inicio de cada Sprint donde se define que se va a construir y como, y se define el incremento</label>
+                <label class="option-item"><input type="radio" name="q26" value="c"> El Scrum Master selecciona que probables PBI (Historias de Usuario) se podrían construir y valida con el Equipo</label>
+                <label class="option-item"><input type="radio" name="q26" value="d"> El Product Owner selecciona que probables PBI (Historias de Usuario) se podrían construir y valida con el Equipo</label>
+                <label class="option-item"><input type="radio" name="q26" value="e"> Todas las anteriores son correctas</label>
+                <label class="option-item"><input type="radio" name="q26" value="f"> Ninguna de las anteriores es correcta</label>
+            </div>
+            <div class="feedback-text" id="feedback_q26"></div>
+        </div>
+
+        <div class="quiz-card" id="card_q27">
+            <div class="question-title">27. Marque cuales son Artefactos de Scrum:</div>
+            <div class="options-list">
+                <label class="option-item"><input type="radio" name="q27" value="a"> Product Backlog</label>
+                <label class="option-item"><input type="radio" name="q27" value="b"> Development Backlog Item</label>
+                <label class="option-item"><input type="radio" name="q27" value="c"> Sprint Planning</label>
+            </div>
+            <div class="feedback-text" id="feedback_q27"></div>
+        </div>
+
+        <div class="actions">
+            <button type="submit" id="btnSubmit" class="btn">Enviar Examen</button>
+            <button type="button" id="btnReset" class="btn btn-secondary" onclick="resetQuiz()" style="display:none;">Reiniciar Simulador</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const keys = {
+        q1: "b",
+        q2: "b",
+        q3: "a",
+        q4: "d",
+        q5: "b",
+        q6: "a",
+        q7: "b",
+        q8: "c",
+        q9: "c",
+        q10: "a",
+        q11: "c",
+        q12: "c",
+        q13: "a",
+        q14: "a",
+        q15: "d",
+        q16: "d",
+        q17: "c",
+        q18: "e",
+        q19: "d",
+        q20: "c",
+        q21: "e",
+        q22: "a",
+        q23: "d",
+        q24: "a",
+        q25: "c",
+        q26: "b",
+        q27: "a"
+    };
+
+    const explanations = {
+        q1: "Falso. Las fuentes señalan explícitamente que la proporción de fracasos sigue existiendo. La gestión minimiza el riesgo, pero la incertidumbre es inherente al desarrollo.",
+        q2: "Falso. Cada fase o actividad debe tener entradas, actividades y salidas definidas, ya que las entradas proporcionan la información de origen.",
+        q3: "Verdadero. La selección e identificación exacta de las herramientas se realiza posteriormente, de forma particular para cada caso, durante el proceso de iniciación del proyecto.",
+        q4: "Correcto. Un modelo de proceso proporciona estructura, consta de actividades aplicables a todos los proyectos y permite adaptabilidad mediante diferentes conjuntos de tareas.",
+        q5: "Correcto. La ingeniería abarca todo el ciclo de vida buscando diseñar y construir con calidad, en tiempo y con el costo estipulado. No omite fases ni se limita a programar.",
+        q6: "Correcto. El proceso es el marco de trabajo estructurado de actividades y tareas que conducen a la producción de software de calidad.",
+        q7: "Correcto. Las 4 P (Proceso, Producto, Personal y Proyecto) son interdependientes. Fallar en una (como la planificación o el equipo) compromete irremediablemente el éxito del proyecto.",
+        q8: "Correcto. Se compone de 3 Roles (PO, SM, Equipo), 4 Artefactos (Product/Sprint Backlog, Incremento/Release, Burndown Chart) y 4 Ceremonias (Planning, Daily, Review, Retrospective).",
+        q9: "Correcto. El Product Owner es el único encargado de priorizar el Product Backlog para maximizar el valor del trabajo del equipo. Pruebas y daily recaen en el Equipo.",
+        q10: "Correcto. En la Sprint Review se inspecciona principalmente el Incremento de producto terminado durante el Sprint y se adapta el Product Backlog si es necesario.",
+        q11: "Correcto. El Burndown Chart ilustra gráficamente el esfuerzo/trabajo restante a lo largo del tiempo del sprint.",
+        q12: "Correcto. Es la secuencia de tareas donde la demora de cualquiera de ellas postergará inevitablemente la fecha de finalización de todo el proyecto (holgura cero).",
+        q13: "Correcto. La Estructura de Desglose del Trabajo (WBS/EDT) es la herramienta organizativa para subdividir el alcance en componentes menores más manejables.",
+        q14: "Correcto. Es un ciclo predictivo rígido; una fase debe estar completamente terminada (y documentada/congelada) antes de que inicie la siguiente, sin retrocesos.",
+        q15: "Correcto. Los ciclos modulares o basados en incrementos se diseñan con fronteras claras, facilitando enormemente su división en componentes independientes.",
+        q16: "Correcto. El agregado de personal a un proyecto de software atrasado no reduce linealmente el tiempo (Ley de Brooks), por lo que la relación gente-trabajo es marcadamente no lineal.",
+        q17: "Correcto (Opción Incorrecta). El enunciado es falso porque el Paquete de Trabajo (Work Package) representa el nivel más *bajo* de la EDT, no el más alto.",
+        q18: "Correcto. La clasificación formal del estándar PMI define las dependencias como obligatorias (mandatorias), discrecionales, externas e internas.",
+        q19: "Correcto. Una vez establecida la Línea Base (Baseline), cualquier modificación debe transitar por un canal formal a través del Comité de Control de Cambios (CCB).",
+        q20: "Correcto. Las líneas base sirven como marco referencial rígido pero controlable para evitar desvíos descontrolados en el alcance pactado original del plan.",
+        q21: "Correcto. Las 4 actividades fundamentales de la SCM son: Identificación, Control de Cambios/Versiones, Auditoría de la Configuración y Reporte/Informes de estado.",
+        q22: "Correcto. Según los objetivos clásicos de la ingeniería de software, medimos para caracterizar el estado actual, evaluar mejoras, predecir estimaciones y optimizar procesos.",
+        q23: "Correcto. Definición formal: la métrica es la medida cuantitativa del grado en que un sistema posee un atributo dado.",
+        q24: "Correcto. La medición es el acto de determinar una medida; al aplicarle cálculos, obtenemos una métrica cuantitativa de un atributo, y el conjunto de estas nos da un indicador.",
+        q25: "Correcto. Según la evaluación del docente, la planificación se puede llevar a cabo definiendo una 'Fecha resultante o fecha estipulada'.",
+        q26: "Correcto. En Scrum, el 'Sprint Planning' se realiza al inicio de cada Sprint para definir el objetivo, qué se va a construir (ítems del Backlog) y cómo se hará.",
+        q27: "Correcto. El Product Backlog es un artefacto oficial de Scrum. El 'Sprint Planning' es un evento/ceremonia, no un artefacto."
+    };
+
+    function evaluateQuiz(event) {
+        event.preventDefault();
+        
+        let score = 0;
+        const totalQuestions = Object.keys(keys).length;
+        
+        // Deshabilitar inputs
+        const inputs = document.querySelectorAll('input[type="radio"]');
+        inputs.forEach(input => input.disabled = true);
+
+        // Validar cada pregunta
+        for (const [question, correctAnswer] of Object.entries(keys)) {
+            const card = document.getElementById(`card_${question}`);
+            const selectedInput = document.querySelector(`input[name="${question}"]:checked`);
+            const feedbackText = document.getElementById(`feedback_${question}`);
+            
+            const allOptions = card.querySelectorAll('.option-item');
+            
+            allOptions.forEach((option) => {
+                const radioInOption = option.querySelector('input');
+                if (radioInOption.value === correctAnswer) {
+                    option.classList.add('correct-answer');
+                }
+                if (selectedInput && selectedInput.value === radioInOption.value && selectedInput.value !== correctAnswer) {
+                    option.classList.add('incorrect-choice');
+                }
+            });
+
+            if (selectedInput && selectedInput.value === correctAnswer) {
+                score++;
+                feedbackText.textContent = "✨ " + explanations[question];
+                feedbackText.className = "feedback-text correct";
+            } else {
+                feedbackText.textContent = selectedInput 
+                    ? "❌ Incorrecto. " + (explanations[question] || "")
+                    : "⚠️ No respondiste esta pregunta. " + explanations[question];
+                feedbackText.className = "feedback-text incorrect";
+            }
+        }
+
+        // Mostrar panel superior de resultados
+        const resultCard = document.getElementById('resultCard');
+        const resultScore = document.getElementById('resultScore');
+        const resultBadge = document.getElementById('resultBadge');
+        const resultFeedback = document.getElementById('resultFeedback');
+        
+        resultCard.style.display = 'block';
+        resultScore.textContent = `${score} / ${totalQuestions}`;
+
+        // Calcular nota sobre 10
+        const finalGrade = Math.round((score / totalQuestions) * 10);
+
+        if (finalGrade >= 4) {
+            resultBadge.textContent = `APROBADO (Nota simulada: ${finalGrade}/10)`;
+            resultBadge.className = "result-badge badge-approved";
+            resultFeedback.textContent = "¡Buen trabajo! Has consolidado con éxito la base conceptual de Gestión de Proyectos.";
+        } else {
+            resultBadge.textContent = `DESAPROBADO (Nota simulada: ${finalGrade}/10)`;
+            resultBadge.className = "result-badge badge-failed";
+            resultFeedback.textContent = "Te recomendamos repasar las respuestas marcadas en rojo y volver a intentarlo para fijar los conceptos.";
+        }
+
+        document.getElementById('btnSubmit').style.display = 'none';
+        document.getElementById('btnReset').style.display = 'inline-block';
+        
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetQuiz() {
+        const inputs = document.querySelectorAll('input[type="radio"]');
+        inputs.forEach(input => {
+            input.disabled = false;
+            input.checked = false;
+        });
+
+        const options = document.querySelectorAll('.option-item');
+        options.forEach(option => {
+            option.classList.remove('correct-answer', 'incorrect-choice');
+        });
+
+        const feedbacks = document.querySelectorAll('.feedback-text');
+        feedbacks.forEach(fb => {
+            fb.textContent = "";
+            fb.className = "feedback-text";
+        });
+
+        document.getElementById('resultCard').style.display = 'none';
+        document.getElementById('btnSubmit').style.display = 'inline-block';
+        document.getElementById('btnReset').style.display = 'none';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
